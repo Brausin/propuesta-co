@@ -73,3 +73,30 @@ def get_trm(verbose: bool = False) -> float:
     if verbose:
         print(f"TRM de respaldo (estimada): {_TRM_RESPALDO:,.2f}")
     return _TRM_RESPALDO
+
+
+def calcular_equivalente_usd(valor_cop: float, trm: Optional[float] = None) -> dict:
+    """Convierte un valor en pesos a su equivalente en dólares.
+
+    Args:
+        valor_cop: Monto en pesos colombianos.
+        trm: TRM a usar. Si es None, se obtiene con :func:`get_trm`.
+
+    Returns:
+        dict con ``valor_cop``, ``trm`` y ``valor_usd``.
+
+    Raises:
+        ValueError: si el valor es negativo o la TRM no es positiva.
+    """
+    if valor_cop < 0:
+        raise ValueError("El valor en pesos no puede ser negativo.")
+    if trm is None:
+        trm = get_trm()
+    if trm <= 0:
+        raise ValueError("La TRM debe ser positiva.")
+
+    return {
+        "valor_cop": round(valor_cop),
+        "trm": round(trm, 2),
+        "valor_usd": round(valor_cop / trm, 2),
+    }
