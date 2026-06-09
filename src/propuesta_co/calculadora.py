@@ -124,3 +124,45 @@ def calcular_precio_hora_sugerido(
         "precio_hora_redondeado_cop": _redondear_a(precio_hora, 1_000),
         "ingreso_anual_objetivo_cop": round(ingreso_mensual_deseado_cop * 12),
     }
+
+
+def calcular_valor_proyecto(
+    horas: float,
+    tarifa_cop: float,
+    pct_imprevisto: float = 0.15,
+) -> dict:
+    """Presupuesta un proyecto a partir de horas y tarifa, con colchón.
+
+    El colchón para imprevistos (por defecto 15%) cubre el alcance que casi
+    siempre crece: cambios, reuniones extra y ajustes. Es una práctica sana
+    para no terminar trabajando gratis.
+
+    Args:
+        horas: Horas estimadas del proyecto.
+        tarifa_cop: Tarifa por hora en pesos.
+        pct_imprevisto: Fracción de colchón sobre el valor base (0.15 = 15%).
+
+    Returns:
+        dict con ``valor_base_cop``, ``colchon_imprevisto_cop``,
+        ``pct_imprevisto`` y ``total_cop``.
+
+    Raises:
+        ValueError: si algún parámetro es negativo.
+    """
+    if horas < 0:
+        raise ValueError("Las horas no pueden ser negativas.")
+    if tarifa_cop < 0:
+        raise ValueError("La tarifa no puede ser negativa.")
+    if pct_imprevisto < 0:
+        raise ValueError("El porcentaje de imprevisto no puede ser negativo.")
+
+    valor_base = horas * tarifa_cop
+    colchon = valor_base * pct_imprevisto
+    return {
+        "horas": horas,
+        "tarifa_cop": round(tarifa_cop),
+        "valor_base_cop": round(valor_base),
+        "pct_imprevisto": pct_imprevisto,
+        "colchon_imprevisto_cop": round(colchon),
+        "total_cop": round(valor_base + colchon),
+    }
