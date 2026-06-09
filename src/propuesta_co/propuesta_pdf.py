@@ -214,4 +214,51 @@ def generar_propuesta(datos: dict) -> bytes:
                        new_x=XPos.LMARGIN, new_y=YPos.NEXT)
         pdf.ln(2)
 
+    # ── TABLA DE ITEMS ───────────────────────────────────────────────────────
+    w_desc, w_cant, w_uni, w_vu, w_sub = 80, 16, 22, 28, 28
+
+    pdf.set_fill_color(*_ACENTO)
+    pdf.set_text_color(*_BLANCO)
+    pdf.set_font("Helvetica", "B", 8.5)
+    pdf.cell(w_desc, 8, "  Descripcion", fill=True)
+    pdf.cell(w_cant, 8, "Cant.", align="C", fill=True)
+    pdf.cell(w_uni, 8, "Unidad", align="C", fill=True)
+    pdf.cell(w_vu, 8, "Valor unit.", align="R", fill=True)
+    pdf.cell(w_sub, 8, "Subtotal ", align="R", fill=True,
+             new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+    pdf.set_text_color(*_NEGRO)
+
+    for i, item in enumerate(desglose["desglose"]):
+        fill = i % 2 == 0
+        if fill:
+            pdf.set_fill_color(*_GRIS_CLARO)
+        y_ini, x_ini = pdf.get_y(), pdf.get_x()
+        pdf.set_font("Helvetica", "", 8.5)
+        pdf.multi_cell(w_desc, 6, "  " + item["descripcion"], fill=fill,
+                       new_x=XPos.RIGHT, new_y=YPos.TOP, max_line_height=5)
+        alto = max(6, pdf.get_y() - y_ini)
+        pdf.set_xy(x_ini + w_desc, y_ini)
+        cantidad = item["cantidad"]
+        pdf.cell(w_cant, alto, f"{cantidad:g}", align="C", fill=fill)
+        pdf.cell(w_uni, alto, item["unidad"], align="C", fill=fill)
+        pdf.cell(w_vu, alto, _fmt_cop(item["valor_unitario_cop"]),
+                 align="R", fill=fill)
+        pdf.cell(w_sub, alto, _fmt_cop(item["subtotal_cop"]) + " ",
+                 align="R", fill=fill, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+
+    # Línea de cierre y TOTAL resaltado.
+    pdf.set_draw_color(*_GRIS_BORDE)
+    pdf.set_line_width(0.3)
+    pdf.line(18, pdf.get_y(), 192, pdf.get_y())
+    pdf.ln(2)
+    pdf.set_x(18 + w_desc + w_cant + w_uni)
+    pdf.set_fill_color(228, 245, 240)
+    pdf.set_font("Helvetica", "B", 10)
+    pdf.cell(w_vu, 9, "TOTAL", align="R", fill=True)
+    pdf.set_text_color(*_VERDE)
+    pdf.cell(w_sub, 9, _fmt_cop(desglose["subtotal_cop"]) + " ", align="R",
+             fill=True, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+    pdf.set_text_color(*_NEGRO)
+    pdf.ln(3)
+
     return bytes(pdf.output())
