@@ -99,6 +99,7 @@ class PropuestaPDF(FPDF):
         super().__init__()
         self.set_margins(18, 18, 18)
         self.set_auto_page_break(auto=True, margin=20)
+        self.texto_footer = ""
 
     def normalize_text(self, txt):
         reemplazos = {
@@ -109,6 +110,19 @@ class PropuestaPDF(FPDF):
         for orig, remp in reemplazos.items():
             txt = txt.replace(orig, remp)
         return super().normalize_text(txt)
+
+    def footer(self):
+        if not self.texto_footer:
+            return
+        self.set_y(-15)
+        self.set_draw_color(*_GRIS_BORDE)
+        self.set_line_width(0.3)
+        self.line(18, self.get_y(), 192, self.get_y())
+        self.ln(1.5)
+        self.set_font("Helvetica", "I", 7.5)
+        self.set_text_color(*_GRIS_TEXTO)
+        self.cell(0, 5, self.texto_footer, align="C")
+        self.set_text_color(*_NEGRO)
 
 
 def generar_propuesta(datos: dict) -> bytes:
@@ -152,7 +166,13 @@ def generar_propuesta(datos: dict) -> bytes:
     numero = str(datos.get("numero_propuesta")
                  or f"PRO-{fecha.strftime('%Y%m%d')}")
 
+    validez_dias = int(datos.get("validez_dias", 15))
+
     pdf = PropuestaPDF()
+    pdf.texto_footer = (
+        f"Propuesta {numero} - valida por {validez_dias} dias - "
+        f"{_fecha_larga(fecha)}"
+    )
     pdf.add_page()
 
     # ── ENCABEZADO ───────────────────────────────────────────────────────────
@@ -290,5 +310,25 @@ def generar_propuesta(datos: dict) -> bytes:
             _lista(18 + col_w + gap, "No incluye", no_incluye, (192, 60, 60), "- ")
             y_fin = max(y_fin, pdf.get_y())
         pdf.set_y(y_fin + 4)
+
+    # ── CONDICIONES ──────────────────────────────────────────────────────────
+    pdf.set_font("Helvetica", "B", 9.5)
+    pdf.set_text_color(*_ACENTO_OSC)
+    pdf.cell(0, 6, "Condiciones", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+    pdf.set_text_color(*_NEGRO)
+
+    forma_pago = datos.get("forma_de_pago")
+    if forma_pago:
+        pdf.set_font("Helvetica", "B", 9)
+        pdf.cell(34, 5.5, "Forma de pago:")
+        pdf.set_font("Helvetica", "", 9)
+        pdf.multi_cell(0, 5.5, str(forma_pago),
+                       new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+
+    pdf.set_font("Helvetica", "B", 9)
+    pdf.cell(34, 5.5, "Validez:")
+    pdf.set_font("Helvetica", "", 9)
+    pdf.cell(0, 5.5, f"{validez_dias} dias desde la fecha de emision",
+             new_x=XPos.LMARGIN, new_y=YPos.NEXT)
 
     return bytes(pdf.output())
