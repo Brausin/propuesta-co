@@ -72,3 +72,31 @@ class PlantillaServicio:
 
 # Registro interno de plantillas, indexado por clave.
 _PLANTILLAS: "dict[str, PlantillaServicio]" = {}
+
+
+def _registrar(plantilla: PlantillaServicio) -> PlantillaServicio:
+    """Agrega una plantilla al registro y la devuelve."""
+    _PLANTILLAS[plantilla.clave] = plantilla
+    return plantilla
+
+
+# ── Tecnología ────────────────────────────────────────────────────────────────
+_registrar(PlantillaServicio(
+    clave="desarrollo_web",
+    nombre="Desarrollo web",
+    descripcion="Sitios y aplicaciones web a la medida: frontend, backend "
+                "y despliegue.",
+    categoria="Tecnología",
+    tarifa_hora_min_cop=60_000,
+    tarifa_hora_max_cop=120_000,
+    items_default=[
+        ItemPropuesta("Diseño UI/UX y prototipo navegable", 24, "hora", 70_000,
+                      notas="Wireframes y prototipo aprobado antes de codificar."),
+        ItemPropuesta("Maquetación responsive (HTML/CSS)", 32, "hora", 70_000),
+        ItemPropuesta("Desarrollo frontend (componentes y vistas)", 48, "hora",
+                      85_000),
+        ItemPropuesta("Desarrollo backend y base de datos", 40, "hora", 90_000),
+        ItemPropuesta("Despliegue, pruebas y puesta en producción", 16, "hora",
+                      80_000),
+    ],
+))
