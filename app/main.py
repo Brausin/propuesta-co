@@ -23,7 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import streamlit as st
 import pandas as pd
 
-from propuesta_co.plantillas import listar_plantillas, obtener_plantilla
+from propuesta_co.plantillas import listar_plantillas, obtener_plantilla, categorias
 from propuesta_co.calculadora import (
     calcular_valor_propuesta,
     calcular_precio_hora_sugerido,
@@ -124,11 +124,9 @@ def pagina_generador():
     plantillas = listar_plantillas()
     claves = [p.clave for p in plantillas]
     nombres = {p.clave: p.nombre for p in plantillas}
-    pre = st.session_state.get("plantilla_pre")
-    idx = claves.index(pre) if pre in claves else 0
 
     c1, c2 = st.columns(2)
-    clave_sel = c1.selectbox("Plantilla de servicio", claves, index=idx,
+    clave_sel = c1.selectbox("Plantilla de servicio", claves,
                              format_func=lambda k: nombres[k], key="g_plantilla")
     c2.text_input("Nombre del cliente", key="g_cliente")
     c3, c4 = st.columns(2)
@@ -341,10 +339,41 @@ def pagina_usd():
                    ui.fmt_usd(r["neto_usd"])))
 
 
+def _card_plantilla(p) -> str:
+    """Tarjeta HTML de una plantilla con su rango de tarifa e ítems."""
+    rango = f"{ui.fmt_cop(p.tarifa_hora_min_cop)} – {ui.fmt_cop(p.tarifa_hora_max_cop)} / h"
+    return (
+        f"<div style='background:{C['card']};border:1px solid {C['border']};"
+        f"border-radius:12px;padding:16px 18px;min-height:150px'>"
+        f"<div style='font-weight:700;font-size:16px'>{p.nombre}</div>"
+        f"<div style='margin:6px 0'>{badge(p.categoria, C['accent'])}</div>"
+        f"<div style='color:{C['muted']};font-size:13px;margin:8px 0'>"
+        f"{p.descripcion}</div>"
+        f"<div style='font-size:13px;color:{C['green']};font-weight:600;"
+        f"font-variant-numeric:tabular-nums'>{rango}</div>"
+        f"<div style='color:{C['muted']};font-size:12px;margin-top:2px'>"
+        f"{len(p.items_default)} ítems pre-cargados</div></div>"
+    )
+
+
 def pagina_plantillas():
     md("<div style='font-size:26px;font-weight:700'>📚 Plantillas de servicio</div>")
     md(f"<div style='color:{C['muted']};font-size:14px'>Catálogo con tarifas de "
-       "referencia para el mercado colombiano.</div>")
+       "referencia para el mercado colombiano. Usa una como punto de partida.</div>")
+
+    plantillas = listar_plantillas()
+    for cat in categorias():
+        grupo = [p for p in plantillas if p.categoria == cat]
+        md(seccion(cat, f"{len(grupo)} plantilla(s)"))
+        cols = st.columns(2)
+        for i, p in enumerate(grupo):
+            with cols[i % 2]:
+                md(_card_plantilla(p))
+                if st.button(f"Usar «{p.nombre}»", key=f"use_{p.clave}",
+                             width="stretch"):
+                    st.session_state["g_plantilla"] = p.clave
+                    st.session_state["ir_a"] = "📋 Generador"
+                    st.rerun()
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -361,6 +390,7 @@ def main():
         "g_contacto": "",
         "g_titulo": "Sitio web corporativo",
         "g_desc": "",
+        "g_plantilla": "desarrollo_web",
         "g_forma_pago": "50% anticipo, 50% contra entrega",
         "g_incluye": "",
         "g_no_incluye": "",
