@@ -24,7 +24,13 @@ import streamlit as st
 import pandas as pd
 
 from propuesta_co.plantillas import listar_plantillas, obtener_plantilla
-from propuesta_co.calculadora import calcular_valor_propuesta
+from propuesta_co.calculadora import (
+    calcular_valor_propuesta,
+    calcular_precio_hora_sugerido,
+    calcular_valor_proyecto,
+    sugerir_tarifa,
+    NIVELES,
+)
 from propuesta_co.propuesta_pdf import generar_propuesta
 
 import ui
@@ -198,10 +204,67 @@ def pagina_generador():
             )
 
 
+_NIVEL_LABEL = {"junior": "Junior", "mid": "Mid / Semi-senior", "senior": "Senior"}
+
+
 def pagina_calculadora():
     md("<div style='font-size:26px;font-weight:700'>💡 Calculadora de tarifas</div>")
     md(f"<div style='color:{C['muted']};font-size:14px'>Cuánto cobrar por hora y por "
        "proyecto, sin trabajar gratis.</div>")
+
+    nombres = {p.clave: p.nombre for p in listar_plantillas()}
+    cats = list(nombres)
+
+    # ── Rango de tarifa por hora ─────────────────────────────────────────────
+    md(seccion("Rango de tarifa por hora", "Referencia de mercado, ajústala a ti"))
+    r1, r2 = st.columns(2)
+    nivel = r1.selectbox("Nivel de experiencia", list(NIVELES),
+                         format_func=lambda n: _NIVEL_LABEL[n], key="cal_nivel")
+    cat = r2.selectbox("Categoría", cats,
+                       format_func=lambda k: nombres[k], key="cal_cat")
+    t = sugerir_tarifa(nivel, cat)
+    md(fila_cards([
+        card("Tarifa mínima", ui.fmt_cop(t["tarifa_min_cop"]), "por hora", C["muted"]),
+        card("Tarifa promedio", ui.fmt_cop(t["tarifa_promedio_cop"]),
+             badge("sugerida", C["accent"]), C["accent"]),
+        card("Tarifa máxima", ui.fmt_cop(t["tarifa_max_cop"]), "por hora", C["green"]),
+    ]))
+
+    # ── Precio por hora según meta de ingreso ────────────────────────────────
+    md(seccion("Precio por hora según tu meta",
+               "No todas las horas trabajadas se facturan"))
+    m1, m2 = st.columns(2)
+    ingreso = m1.number_input("Ingreso mensual deseado (COP)",
+                              500_000, 200_000_000, 6_000_000, 100_000,
+                              key="cal_ingreso")
+    horas_fact = m2.number_input("Horas facturables al mes", 10, 240, 120, 5,
+                                 key="cal_horas_fact")
+    ph = calcular_precio_hora_sugerido(ingreso, horas_fact)
+    md(fila_cards([
+        card("Precio por hora", ui.fmt_cop(ph["precio_hora_redondeado_cop"]),
+             badge("redondeado", C["accent"]), C["accent"]),
+        card("Exacto", ui.fmt_cop(ph["precio_hora_cop"]), "sin redondear", C["muted"]),
+        card("Meta anual", ui.fmt_cop(ph["ingreso_anual_objetivo_cop"]),
+             "12 meses", C["green"]),
+    ]))
+
+    # ── Presupuesto de proyecto con colchón ──────────────────────────────────
+    md(seccion("Presupuesto de proyecto", "Con colchón para imprevistos"))
+    p1, p2, p3 = st.columns(3)
+    horas_proy = p1.number_input("Horas del proyecto", 1, 5_000, 160, 5,
+                                 key="cal_horas_proy")
+    tarifa_proy = p2.number_input("Tarifa por hora (COP)", 0, 1_000_000,
+                                  t["tarifa_promedio_cop"], 5_000, key="cal_tarifa")
+    pct = p3.slider("Colchón imprevistos (%)", 0, 40, 15, key="cal_pct")
+    vp = calcular_valor_proyecto(horas_proy, tarifa_proy, pct / 100)
+    md(fila_cards([
+        card("Valor base", ui.fmt_cop(vp["valor_base_cop"]),
+             f"{horas_proy:g} h", C["accent"]),
+        card("Colchón", ui.fmt_cop(vp["colchon_imprevisto_cop"]),
+             f"{pct}%", C["muted"]),
+        card("Total a cotizar", ui.fmt_cop(vp["total_cop"]),
+             badge("incluye colchón", C["green"]), C["green"]),
+    ]))
 
 
 def pagina_usd():
