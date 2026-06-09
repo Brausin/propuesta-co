@@ -81,3 +81,46 @@ def calcular_valor_propuesta(items: Iterable[ItemLike]) -> dict:
         "num_items": len(items),
         "desglose": desglose,
     }
+
+
+def _redondear_a(valor: float, multiplo: int = 1_000) -> int:
+    """Redondea ``valor`` al múltiplo más cercano (por defecto, mil pesos)."""
+    return int(round(valor / multiplo) * multiplo)
+
+
+def calcular_precio_hora_sugerido(
+    ingreso_mensual_deseado_cop: float,
+    horas_facturables_mes: float = 120,
+) -> dict:
+    """Sugiere un precio por hora para alcanzar un ingreso mensual objetivo.
+
+    Parte de un hecho clave del trabajo independiente: no todas las horas
+    trabajadas son facturables (prospección, administración, etc.). Por eso
+    el objetivo mensual se divide entre las horas *facturables*, no entre las
+    ~160 horas de un mes laboral.
+
+    Args:
+        ingreso_mensual_deseado_cop: Ingreso neto que se quiere recibir al mes.
+        horas_facturables_mes: Horas realmente cobrables al mes. Default 120
+            (≈ 30 h/semana facturables).
+
+    Returns:
+        dict con el precio por hora exacto y redondeado, las horas usadas y el
+        objetivo anual implícito.
+
+    Raises:
+        ValueError: si el ingreso es negativo o las horas no son positivas.
+    """
+    if ingreso_mensual_deseado_cop < 0:
+        raise ValueError("El ingreso mensual deseado no puede ser negativo.")
+    if horas_facturables_mes <= 0:
+        raise ValueError("Las horas facturables al mes deben ser mayores a 0.")
+
+    precio_hora = ingreso_mensual_deseado_cop / horas_facturables_mes
+    return {
+        "ingreso_mensual_deseado_cop": round(ingreso_mensual_deseado_cop),
+        "horas_facturables_mes": horas_facturables_mes,
+        "precio_hora_cop": round(precio_hora),
+        "precio_hora_redondeado_cop": _redondear_a(precio_hora, 1_000),
+        "ingreso_anual_objetivo_cop": round(ingreso_mensual_deseado_cop * 12),
+    }
