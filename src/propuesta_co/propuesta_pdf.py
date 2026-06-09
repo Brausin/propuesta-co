@@ -261,4 +261,34 @@ def generar_propuesta(datos: dict) -> bytes:
     pdf.set_text_color(*_NEGRO)
     pdf.ln(3)
 
+    # ── INCLUYE / NO INCLUYE ─────────────────────────────────────────────────
+    incluye = datos.get("incluye") or []
+    no_incluye = datos.get("no_incluye") or []
+    if incluye or no_incluye:
+        y0 = pdf.get_y()
+        col_w, gap = 84, 6
+
+        def _lista(x: float, titulo: str, elementos: list, color, marca: str):
+            pdf.set_xy(x, y0)
+            pdf.set_font("Helvetica", "B", 9.5)
+            pdf.set_text_color(*_ACENTO_OSC)
+            pdf.cell(col_w, 6, titulo, new_x=XPos.LEFT, new_y=YPos.NEXT)
+            pdf.set_font("Helvetica", "", 9)
+            for elem in elementos:
+                pdf.set_x(x)
+                pdf.set_text_color(*color)
+                pdf.cell(5, 5.4, marca)
+                pdf.set_text_color(*_NEGRO)
+                pdf.multi_cell(col_w - 5, 5.4, str(elem),
+                               new_x=XPos.LEFT, new_y=YPos.NEXT)
+
+        y_fin = y0
+        if incluye:
+            _lista(18, "Incluye", incluye, _VERDE, "+ ")
+            y_fin = max(y_fin, pdf.get_y())
+        if no_incluye:
+            _lista(18 + col_w + gap, "No incluye", no_incluye, (192, 60, 60), "- ")
+            y_fin = max(y_fin, pdf.get_y())
+        pdf.set_y(y_fin + 4)
+
     return bytes(pdf.output())
