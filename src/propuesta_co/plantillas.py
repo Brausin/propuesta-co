@@ -100,3 +100,24 @@ _registrar(PlantillaServicio(
                       80_000),
     ],
 ))
+
+_registrar(PlantillaServicio(
+    clave="ciencia_datos",
+    nombre="Ciencia de datos",
+    descripcion="Análisis, modelos y tableros a partir de los datos del "
+                "cliente, con entregables reproducibles.",
+    categoria="Tecnología",
+    tarifa_hora_min_cop=70_000,
+    tarifa_hora_max_cop=150_000,
+    items_default=[
+        ItemPropuesta("Exploración y limpieza de datos (ETL)", 20, "hora",
+                      80_000, notas="Incluye documentación de supuestos."),
+        ItemPropuesta("Análisis exploratorio y visualizaciones", 24, "hora",
+                      90_000),
+        ItemPropuesta("Modelado y validación", 32, "hora", 110_000,
+                      notas="Métricas de desempeño acordadas con el cliente."),
+        ItemPropuesta("Tablero interactivo de resultados", 20, "hora", 95_000),
+        ItemPropuesta("Informe final y transferencia de conocimiento", 12,
+                      "hora", 90_000),
+    ],
+))
