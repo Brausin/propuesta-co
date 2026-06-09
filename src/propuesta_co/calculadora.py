@@ -166,3 +166,33 @@ def calcular_valor_proyecto(
         "colchon_imprevisto_cop": round(colchon),
         "total_cop": round(valor_base + colchon),
     }
+
+
+# Rangos de tarifa por hora (COP) de referencia para el mercado freelance
+# colombiano, organizados por nivel de experiencia y categoría de servicio.
+# Son estimaciones orientativas (2024), no cifras oficiales: ajústalas a tu
+# experiencia, alcance y cliente. Las claves de categoría coinciden con las
+# de plantillas.py.
+TARIFAS_REFERENCIA = {
+    "junior": {
+        "desarrollo_web": (40_000, 70_000),
+        "ciencia_datos": (50_000, 85_000),
+        "consultoria": (60_000, 110_000),
+        "diseno_grafico": (25_000, 55_000),
+        "marketing_digital": (30_000, 65_000),
+    },
+    "mid": {
+        "desarrollo_web": (60_000, 120_000),
+        "ciencia_datos": (70_000, 150_000),
+        "consultoria": (80_000, 200_000),
+        "diseno_grafico": (35_000, 90_000),
+        "marketing_digital": (40_000, 100_000),
+    },
+    "senior": {
+        "desarrollo_web": (110_000, 180_000),
+        "ciencia_datos": (130_000, 220_000),
+        "consultoria": (180_000, 350_000),
+        "diseno_grafico": (80_000, 140_000),
+        "marketing_digital": (90_000, 160_000),
+    },
+}
