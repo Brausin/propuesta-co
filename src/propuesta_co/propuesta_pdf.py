@@ -155,4 +155,63 @@ def generar_propuesta(datos: dict) -> bytes:
     pdf = PropuestaPDF()
     pdf.add_page()
 
+    # ── ENCABEZADO ───────────────────────────────────────────────────────────
+    pdf.set_fill_color(*_ACENTO)
+    pdf.rect(0, 0, 210, 6, style="F")
+    pdf.ln(4)
+
+    pdf.set_font("Helvetica", "B", 20)
+    pdf.set_text_color(*_ACENTO_OSC)
+    pdf.multi_cell(0, 10, str(datos["titulo_propuesta"]),
+                   new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+
+    pdf.set_font("Helvetica", "", 9)
+    pdf.set_text_color(*_GRIS_TEXTO)
+    pdf.cell(0, 6, f"Propuesta {numero}  -  {_fecha_larga(fecha)}",
+             new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+    pdf.set_text_color(*_NEGRO)
+    pdf.ln(3)
+
+    # Bloques «De» (freelancer) y «Para» (cliente), en dos columnas.
+    y0 = pdf.get_y()
+    col_w, gap = 84, 6
+
+    def _bloque(x: float, titulo: str, lineas: list) -> None:
+        pdf.set_xy(x, y0)
+        pdf.set_font("Helvetica", "B", 8)
+        pdf.set_text_color(*_ACENTO_OSC)
+        pdf.cell(col_w, 5, titulo.upper(), new_x=XPos.LEFT, new_y=YPos.NEXT)
+        pdf.set_text_color(*_NEGRO)
+        for txt, bold in lineas:
+            pdf.set_x(x)
+            pdf.set_font("Helvetica", "B" if bold else "", 9)
+            pdf.multi_cell(col_w, 5.2, txt, new_x=XPos.LEFT, new_y=YPos.NEXT)
+
+    de_lineas = [(str(datos["nombre_freelancer"]), True),
+                 (str(datos["titulo_profesional"]), False),
+                 (str(datos["email_freelancer"]), False)]
+    if datos.get("telefono_freelancer"):
+        de_lineas.append((str(datos["telefono_freelancer"]), False))
+    para_lineas = [(str(datos["nombre_cliente"]), True)]
+    if datos.get("contacto_cliente"):
+        para_lineas.append((str(datos["contacto_cliente"]), False))
+
+    _bloque(18, "De", de_lineas)
+    y_de = pdf.get_y()
+    _bloque(18 + col_w + gap, "Para", para_lineas)
+    y_para = pdf.get_y()
+    pdf.set_y(max(y_de, y_para) + 5)
+
+    # Descripción del proyecto (opcional).
+    if datos.get("descripcion"):
+        pdf.set_font("Helvetica", "B", 10)
+        pdf.set_text_color(*_ACENTO_OSC)
+        pdf.cell(0, 6, "Descripcion del proyecto",
+                 new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+        pdf.set_text_color(*_NEGRO)
+        pdf.set_font("Helvetica", "", 9.5)
+        pdf.multi_cell(0, 5.5, str(datos["descripcion"]),
+                       new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+        pdf.ln(2)
+
     return bytes(pdf.output())
