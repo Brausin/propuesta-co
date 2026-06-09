@@ -196,3 +196,41 @@ TARIFAS_REFERENCIA = {
         "marketing_digital": (90_000, 160_000),
     },
 }
+
+NIVELES = tuple(TARIFAS_REFERENCIA.keys())
+
+
+def sugerir_tarifa(nivel: str, categoria: str) -> dict:
+    """Devuelve el rango de tarifa por hora sugerido para un nivel y categoría.
+
+    Args:
+        nivel: ``"junior"``, ``"mid"`` o ``"senior"``.
+        categoria: clave de servicio (``"desarrollo_web"``, etc.), igual que
+            en :mod:`propuesta_co.plantillas`.
+
+    Returns:
+        dict con ``tarifa_min_cop``, ``tarifa_max_cop`` y
+        ``tarifa_promedio_cop``.
+
+    Raises:
+        ValueError: si el nivel o la categoría no existen en la tabla.
+    """
+    if nivel not in TARIFAS_REFERENCIA:
+        raise ValueError(
+            f"Nivel '{nivel}' inválido. Opciones: {', '.join(NIVELES)}."
+        )
+    tabla_nivel = TARIFAS_REFERENCIA[nivel]
+    if categoria not in tabla_nivel:
+        validas = ", ".join(sorted(tabla_nivel))
+        raise ValueError(
+            f"Categoría '{categoria}' inválida. Opciones: {validas}."
+        )
+
+    minimo, maximo = tabla_nivel[categoria]
+    return {
+        "nivel": nivel,
+        "categoria": categoria,
+        "tarifa_min_cop": minimo,
+        "tarifa_max_cop": maximo,
+        "tarifa_promedio_cop": round((minimo + maximo) / 2),
+    }
