@@ -1,0 +1,74 @@
+"""
+plantillas.py — Catálogo de servicios con tarifas de referencia para Colombia.
+
+Cada :class:`PlantillaServicio` describe un tipo de servicio freelance
+(desarrollo web, ciencia de datos, etc.) con un rango de tarifa por hora y una
+lista de ítems típicos pre-cargados que el usuario puede editar al armar su
+propuesta.
+
+Las tarifas son **rangos de referencia aproximados** del mercado freelance
+colombiano (2024), pensados como guía orientativa para fijar precios. No son
+cifras oficiales ni una tarifa mínima legal: el freelancer debe ajustarlas a
+su experiencia, al alcance y al cliente.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import List
+
+
+@dataclass
+class ItemPropuesta:
+    """Una línea de la propuesta: qué se entrega, cuánto y a qué precio.
+
+    Attributes:
+        descripcion: Detalle del entregable o actividad.
+        cantidad: Número de unidades (horas, páginas, entregables...).
+        unidad: Unidad de medida (``"hora"``, ``"proyecto"``, ``"mes"``...).
+        valor_unitario_cop: Valor por unidad en pesos colombianos.
+        notas: Aclaración opcional para el cliente.
+    """
+
+    descripcion: str
+    cantidad: float
+    unidad: str
+    valor_unitario_cop: float
+    notas: str = ""
+
+    @property
+    def subtotal_cop(self) -> float:
+        """Valor de la línea: ``cantidad * valor_unitario_cop``."""
+        return round(self.cantidad * self.valor_unitario_cop)
+
+
+@dataclass
+class PlantillaServicio:
+    """Plantilla de un tipo de servicio con tarifas e ítems por defecto.
+
+    Attributes:
+        clave: Identificador estable (``"desarrollo_web"``).
+        nombre: Nombre legible para mostrar.
+        descripcion: Para qué sirve la plantilla.
+        categoria: Agrupador (``"Tecnología"``, ``"Creativo"``...).
+        tarifa_hora_min_cop: Extremo inferior del rango por hora (COP).
+        tarifa_hora_max_cop: Extremo superior del rango por hora (COP).
+        items_default: Ítems típicos pre-cargados, editables por el usuario.
+    """
+
+    clave: str
+    nombre: str
+    descripcion: str
+    categoria: str
+    tarifa_hora_min_cop: int
+    tarifa_hora_max_cop: int
+    items_default: List[ItemPropuesta] = field(default_factory=list)
+
+    @property
+    def tarifa_hora_promedio_cop(self) -> int:
+        """Punto medio del rango de tarifa por hora."""
+        return round((self.tarifa_hora_min_cop + self.tarifa_hora_max_cop) / 2)
+
+
+# Registro interno de plantillas, indexado por clave.
+_PLANTILLAS: "dict[str, PlantillaServicio]" = {}
