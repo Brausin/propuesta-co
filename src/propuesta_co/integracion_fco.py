@@ -136,3 +136,78 @@ def calcular_bruto_con_retencion(
         "valor_bruto_cop": round(bruto),
         "valor_retencion_cop": round(retencion),
     }
+
+
+# Comisión aproximada al recibir pagos internacionales, como fracción del
+# monto. Varía con el plan y el corredor; es una referencia, no una cotización.
+_COMISION_PLATAFORMA = {
+    "wise": 0.012,
+    "payoneer": 0.02,
+    "paypal": 0.054,
+}
+
+
+def resumen_financiero(
+    valor_cop: float,
+    cliente_extranjero: bool = False,
+    plataforma: str = "wise",
+    trm: Optional[float] = None,
+    pct_retencion: float = 0.11,
+) -> dict:
+    """Resume cuánto recibe el freelancer según el tipo de cliente.
+
+    * Cliente nacional: se descuenta la retención en la fuente.
+    * Cliente extranjero: se convierte a USD y se descuenta la comisión de la
+      plataforma de cobro; el neto se reexpresa en pesos a la TRM.
+
+    Args:
+        valor_cop: Valor de la propuesta en pesos.
+        cliente_extranjero: True si el pago llega del exterior en USD.
+        plataforma: Plataforma de cobro (``"wise"``, ``"payoneer"``,
+            ``"paypal"``). Solo aplica si ``cliente_extranjero``.
+        trm: TRM a usar para la conversión. Si None, se obtiene con get_trm.
+        pct_retencion: Retención para cliente nacional (fracción).
+
+    Returns:
+        dict con el desglose; siempre incluye ``neto_cop``.
+
+    Raises:
+        ValueError: si el valor es negativo o la plataforma no se reconoce.
+    """
+    if valor_cop < 0:
+        raise ValueError("El valor de la propuesta no puede ser negativo.")
+
+    resumen = {
+        "valor_cop": round(valor_cop),
+        "cliente_extranjero": cliente_extranjero,
+    }
+
+    if cliente_extranjero:
+        plataforma = plataforma.lower()
+        if plataforma not in _COMISION_PLATAFORMA:
+            validas = ", ".join(sorted(_COMISION_PLATAFORMA))
+            raise ValueError(
+                f"Plataforma '{plataforma}' no reconocida. Opciones: {validas}."
+            )
+        eq = calcular_equivalente_usd(valor_cop, trm)
+        com_pct = _COMISION_PLATAFORMA[plataforma]
+        comision_usd = round(eq["valor_usd"] * com_pct, 2)
+        neto_usd = round(eq["valor_usd"] - comision_usd, 2)
+        resumen.update({
+            "trm": eq["trm"],
+            "valor_usd": eq["valor_usd"],
+            "plataforma": plataforma,
+            "comision_pct": com_pct,
+            "comision_usd": comision_usd,
+            "neto_usd": neto_usd,
+            "neto_cop": round(neto_usd * eq["trm"]),
+        })
+    else:
+        retencion = round(valor_cop * pct_retencion)
+        resumen.update({
+            "pct_retencion": pct_retencion,
+            "valor_retencion_cop": retencion,
+            "neto_cop": round(valor_cop - retencion),
+        })
+
+    return resumen
