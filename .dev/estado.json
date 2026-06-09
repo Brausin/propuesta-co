@@ -1,0 +1,15 @@
+{
+  "proyecto": "propuesta-co",
+  "version": "0.1.0",
+  "fecha": "2026-06-09",
+  "modulos_completados": [
+    "plantillas (5 servicios con tarifas de referencia 2024)",
+    "calculadora (valor, precio/hora, presupuesto con colchón, TARIFAS_REFERENCIA, sugerir_tarifa)",
+    "integracion_fco (get_trm puente a factura-co, equivalente USD, bruto con retención, resumen financiero)",
+    "propuesta_pdf (PDF profesional: header, tabla, incluye/no-incluye, condiciones, footer)",
+    "app Streamlit (4 páginas: Generador, Calculadora, Propuesta en USD, Plantillas) + ui.py azul"
+  ],
+  "tests_pasando": 59,
+  "siguiente_paso": "Persistir propuestas guardadas y permitir exportar el desglose a CSV; añadir más plantillas (redacción, traducción, fotografía).",
+  "notas_tecnicas": "pytest -q -> 59 passed (incluye AppTest de las 4 páginas). get_trm reutiliza factura_co.trm_live si está instalado; si no, datos.gov.co directo. Tarifas etiquetadas como referencia, no oficiales."
+}
