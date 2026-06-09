@@ -32,9 +32,21 @@ from propuesta_co.calculadora import (
     NIVELES,
 )
 from propuesta_co.propuesta_pdf import generar_propuesta
+from propuesta_co.integracion_fco import (
+    get_trm,
+    calcular_equivalente_usd,
+    calcular_bruto_con_retencion,
+    resumen_financiero,
+)
 
 import ui
 from ui import COLORS as C, card, fila_cards, barra_h, badge, seccion, md
+
+
+@st.cache_data(ttl=1800, show_spinner=False)
+def _trm_cache() -> float:
+    """TRM en vivo con caché de 30 min para no llamar la API en cada rerun."""
+    return get_trm()
 
 
 st.set_page_config(
@@ -267,10 +279,66 @@ def pagina_calculadora():
     ]))
 
 
+_PLATAFORMAS = ["wise", "payoneer", "paypal"]
+
+
 def pagina_usd():
     md("<div style='font-size:26px;font-weight:700'>💱 Propuesta en USD</div>")
     md(f"<div style='color:{C['muted']};font-size:14px'>Tu propuesta en dólares con "
        "la TRM del día.</div>")
+
+    trm = _trm_cache()
+
+    # ── Equivalente en USD y comisión de plataforma ──────────────────────────
+    md(seccion("Tu propuesta en dólares", "Cliente extranjero que paga en USD"))
+    u1, u2 = st.columns(2)
+    valor_cop = u1.number_input("Valor de la propuesta (COP)",
+                                100_000, 1_000_000_000, 5_000_000, 100_000,
+                                key="usd_valor")
+    plataforma = u2.selectbox("Plataforma de cobro", _PLATAFORMAS,
+                              format_func=str.title, key="usd_plat")
+    eq = calcular_equivalente_usd(valor_cop, trm)
+    res = resumen_financiero(valor_cop, cliente_extranjero=True,
+                             plataforma=plataforma, trm=trm)
+    md(fila_cards([
+        card("Equivalente USD", ui.fmt_usd(eq["valor_usd"]),
+             badge(f"TRM {ui.fmt_cop(trm)}", C["accent"]), C["accent"]),
+        card(f"Comisión {plataforma.title()}", ui.fmt_usd(res["comision_usd"]),
+             f"{res['comision_pct'] * 100:.1f}%", C["muted"]),
+        card("Neto USD", ui.fmt_usd(res["neto_usd"]),
+             badge("recibes", C["green"]), C["green"]),
+        card("Neto en COP", ui.fmt_cop(res["neto_cop"]),
+             "a la TRM de hoy", C["green"]),
+    ]))
+    st.caption("Comisiones aproximadas; varían según el plan y el corredor.")
+
+    # ── Bruto necesario con retención (cliente nacional) ─────────────────────
+    md(seccion("¿Y si el cliente es nacional?",
+               "Cuánto facturar para recibir un neto, tras retención en la fuente"))
+    n1, n2 = st.columns(2)
+    neto_deseado = n1.number_input("Neto que quieres recibir (COP)",
+                                   100_000, 1_000_000_000, 4_450_000, 50_000,
+                                   key="usd_neto")
+    pct_ret = n2.number_input("Retención (%)", 0.0, 20.0, 11.0, 0.5,
+                              key="usd_ret")
+    br = calcular_bruto_con_retencion(neto_deseado, pct_ret / 100)
+    md(fila_cards([
+        card("Debes facturar", ui.fmt_cop(br["valor_bruto_cop"]),
+             badge("bruto", C["accent"]), C["accent"]),
+        card("Retención", "- " + ui.fmt_cop(br["valor_retencion_cop"]),
+             f"{pct_ret:.0f}%", C["muted"]),
+        card("Recibes (neto)", ui.fmt_cop(br["valor_neto_cop"]), "", C["green"]),
+    ]))
+
+    # ── Comparación de plataformas ───────────────────────────────────────────
+    md(seccion("Comparar plataformas",
+               f"Neto en USD para {ui.fmt_cop(valor_cop)} a la TRM de hoy"))
+    for plat in _PLATAFORMAS:
+        r = resumen_financiero(valor_cop, cliente_extranjero=True,
+                               plataforma=plat, trm=trm)
+        color = C["accent"] if plat == plataforma else C["muted"]
+        md(barra_h(plat.title(), r["neto_usd"], eq["valor_usd"], color,
+                   ui.fmt_usd(r["neto_usd"])))
 
 
 def pagina_plantillas():
