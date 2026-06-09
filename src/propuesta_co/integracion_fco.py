@@ -100,3 +100,39 @@ def calcular_equivalente_usd(valor_cop: float, trm: Optional[float] = None) -> d
         "trm": round(trm, 2),
         "valor_usd": round(valor_cop / trm, 2),
     }
+
+
+def calcular_bruto_con_retencion(
+    valor_neto_cop: float,
+    pct_retencion: float = 0.11,
+) -> dict:
+    """Calcula cuánto facturar (bruto) para recibir un neto, tras retención.
+
+    Si el cliente practica retención en la fuente, el freelancer recibe menos
+    de lo que factura. Para terminar con ``valor_neto_cop`` en el bolsillo hay
+    que facturar ``neto / (1 - pct)``.
+
+    Args:
+        valor_neto_cop: Neto que se quiere recibir, en pesos.
+        pct_retencion: Tarifa de retención como fracción (0.11 = 11%).
+
+    Returns:
+        dict con ``valor_neto_cop``, ``pct_retencion``, ``valor_bruto_cop`` y
+        ``valor_retencion_cop``.
+
+    Raises:
+        ValueError: si el neto es negativo o la retención está fuera de [0, 1).
+    """
+    if valor_neto_cop < 0:
+        raise ValueError("El valor neto no puede ser negativo.")
+    if not 0 <= pct_retencion < 1:
+        raise ValueError("La retención debe estar en el rango [0, 1).")
+
+    bruto = valor_neto_cop / (1 - pct_retencion)
+    retencion = bruto - valor_neto_cop
+    return {
+        "valor_neto_cop": round(valor_neto_cop),
+        "pct_retencion": pct_retencion,
+        "valor_bruto_cop": round(bruto),
+        "valor_retencion_cop": round(retencion),
+    }
