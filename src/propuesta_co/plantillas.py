@@ -176,3 +176,35 @@ _registrar(PlantillaServicio(
         ItemPropuesta("Reporte de métricas mensual", 6, "hora", 65_000),
     ],
 ))
+
+
+# ── API pública ─────────────────────────────────────────────────────────────
+def listar_plantillas() -> List[PlantillaServicio]:
+    """Devuelve todas las plantillas disponibles, ordenadas por nombre."""
+    return sorted(_PLANTILLAS.values(), key=lambda p: p.nombre)
+
+
+def obtener_plantilla(clave: str) -> PlantillaServicio:
+    """Devuelve la plantilla con la clave dada.
+
+    Args:
+        clave: Identificador de la plantilla (p. ej. ``"desarrollo_web"``).
+
+    Returns:
+        La :class:`PlantillaServicio` correspondiente.
+
+    Raises:
+        ValueError: si la clave no existe. El mensaje lista las claves válidas.
+    """
+    try:
+        return _PLANTILLAS[clave]
+    except KeyError:
+        validas = ", ".join(sorted(_PLANTILLAS))
+        raise ValueError(
+            f"No existe la plantilla '{clave}'. Claves válidas: {validas}."
+        )
+
+
+def categorias() -> List[str]:
+    """Devuelve las categorías únicas, ordenadas alfabéticamente."""
+    return sorted({p.categoria for p in _PLANTILLAS.values()})
