@@ -24,6 +24,8 @@ import streamlit as st
 import pandas as pd
 
 from propuesta_co.plantillas import listar_plantillas, obtener_plantilla
+from propuesta_co.calculadora import calcular_valor_propuesta
+from propuesta_co.propuesta_pdf import generar_propuesta
 
 import ui
 from ui import COLORS as C, card, fila_cards, barra_h, badge, seccion, md
@@ -69,6 +71,27 @@ def _df_desde_plantilla(plantilla) -> pd.DataFrame:
          "Unidad": it.unidad, "Valor unitario (COP)": float(it.valor_unitario_cop)}
         for it in plantilla.items_default
     ])
+
+
+def _items_desde_df(df: pd.DataFrame) -> list:
+    """Convierte el DataFrame editado en la lista de ítems para el PDF."""
+    items = []
+    for _, fila in df.iterrows():
+        desc = str(fila.get("Descripción", "") or "").strip()
+        if not desc:
+            continue
+        items.append({
+            "descripcion": desc,
+            "cantidad": float(fila.get("Cantidad") or 0),
+            "unidad": str(fila.get("Unidad", "") or ""),
+            "valor_unitario_cop": float(fila.get("Valor unitario (COP)") or 0),
+        })
+    return items
+
+
+def _lineas(texto: str) -> list:
+    """Separa un textarea en líneas no vacías."""
+    return [ln.strip() for ln in str(texto).splitlines() if ln.strip()]
 
 
 def pagina_generador():
@@ -117,6 +140,63 @@ def pagina_generador():
         },
     )
 
+    items = _items_desde_df(df_edit)
+    if items:
+        resumen = calcular_valor_propuesta(items)
+        md(fila_cards([
+            card("Ítems", str(resumen["num_items"]), "", C["accent"]),
+            card("Valor total", ui.fmt_cop(resumen["subtotal_cop"]),
+                 badge("antes de impuestos", C["green"]), C["green"]),
+        ]))
+
+    # ── 3. Condiciones y generación ──────────────────────────────────────────
+    md(seccion("3. Condiciones y generación", ""))
+    ci, cn = st.columns(2)
+    ci.text_area("Incluye (una línea por ítem)", key="g_incluye",
+                 placeholder="Código fuente\nCapacitación\n1 mes de soporte")
+    cn.text_area("No incluye (una línea por ítem)", key="g_no_incluye",
+                 placeholder="Dominio y hosting\nRedacción de contenidos")
+    f1, f2 = st.columns(2)
+    f1.text_input("Forma de pago", key="g_forma_pago")
+    validez = f2.number_input("Validez (días)", 1, 365, 15, key="g_validez")
+
+    if st.button("📄 Generar propuesta PDF"):
+        obligatorios = {
+            "Tu nombre": freelancer["nombre_freelancer"],
+            "Tu título profesional": freelancer["titulo_profesional"],
+            "Tu email": freelancer["email_freelancer"],
+            "Nombre del cliente": st.session_state["g_cliente"],
+            "Título de la propuesta": st.session_state["g_titulo"],
+        }
+        faltan = [k for k, v in obligatorios.items() if not str(v).strip()]
+        if faltan:
+            st.error("Faltan campos obligatorios: " + ", ".join(faltan))
+        elif not items:
+            st.error("Agrega al menos un ítem a la propuesta.")
+        else:
+            datos = {
+                **freelancer,
+                "nombre_cliente": st.session_state["g_cliente"],
+                "contacto_cliente": st.session_state["g_contacto"],
+                "titulo_propuesta": st.session_state["g_titulo"],
+                "descripcion": st.session_state["g_desc"],
+                "items": items,
+                "numero_propuesta": numero,
+                "fecha": date.today(),
+                "incluye": _lineas(st.session_state["g_incluye"]),
+                "no_incluye": _lineas(st.session_state["g_no_incluye"]),
+                "forma_de_pago": st.session_state["g_forma_pago"],
+                "validez_dias": int(validez),
+            }
+            pdf_bytes = generar_propuesta(datos)
+            st.session_state["prop_count"] += 1
+            st.success("Propuesta generada correctamente.")
+            st.balloons()
+            st.download_button(
+                "⬇️ Descargar propuesta", data=pdf_bytes,
+                file_name=f"{numero or 'propuesta'}.pdf", mime="application/pdf",
+            )
+
 
 def pagina_calculadora():
     md("<div style='font-size:26px;font-weight:700'>💡 Calculadora de tarifas</div>")
@@ -150,6 +230,9 @@ def main():
         "g_contacto": "",
         "g_titulo": "Sitio web corporativo",
         "g_desc": "",
+        "g_forma_pago": "50% anticipo, 50% contra entrega",
+        "g_incluye": "",
+        "g_no_incluye": "",
         "prop_count": 1,
     }.items():
         st.session_state.setdefault(clave, valor)
