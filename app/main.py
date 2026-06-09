@@ -13,6 +13,7 @@ Ejecutar:
 """
 
 import sys
+from datetime import date
 from pathlib import Path
 
 # Permite importar el paquete tanto instalado como desde ./src
@@ -20,6 +21,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import streamlit as st
+import pandas as pd
+
+from propuesta_co.plantillas import listar_plantillas, obtener_plantilla
 
 import ui
 from ui import COLORS as C, card, fila_cards, barra_h, badge, seccion, md
@@ -58,12 +62,60 @@ def _datos_freelancer() -> dict:
     }
 
 
+def _df_desde_plantilla(plantilla) -> pd.DataFrame:
+    """Construye el DataFrame editable de ítems desde una plantilla."""
+    return pd.DataFrame([
+        {"Descripción": it.descripcion, "Cantidad": float(it.cantidad),
+         "Unidad": it.unidad, "Valor unitario (COP)": float(it.valor_unitario_cop)}
+        for it in plantilla.items_default
+    ])
+
+
 def pagina_generador():
     md("<div style='font-size:26px;font-weight:700'>📋 Generador de propuestas</div>")
     md(f"<div style='color:{C['muted']};font-size:14px'>Arma tu propuesta a partir "
        "de una plantilla y descárgala en PDF.</div>")
 
     freelancer = _datos_freelancer()
+
+    # ── 1. Servicio y cliente ────────────────────────────────────────────────
+    md(seccion("1. Servicio y cliente", ""))
+    plantillas = listar_plantillas()
+    claves = [p.clave for p in plantillas]
+    nombres = {p.clave: p.nombre for p in plantillas}
+    pre = st.session_state.get("plantilla_pre")
+    idx = claves.index(pre) if pre in claves else 0
+
+    c1, c2 = st.columns(2)
+    clave_sel = c1.selectbox("Plantilla de servicio", claves, index=idx,
+                             format_func=lambda k: nombres[k], key="g_plantilla")
+    c2.text_input("Nombre del cliente", key="g_cliente")
+    c3, c4 = st.columns(2)
+    c3.text_input("Contacto del cliente (opcional)", key="g_contacto")
+    numero_sugerido = f"PRO-{date.today().year}-{st.session_state['prop_count']:03d}"
+    numero = c4.text_input("N.º de propuesta", numero_sugerido, key="g_numero")
+
+    st.text_input("Título de la propuesta", key="g_titulo")
+    st.text_area("Descripción del proyecto", key="g_desc",
+                 placeholder="Resumen breve del alcance del proyecto.")
+
+    # ── 2. Ítems (tabla editable) ────────────────────────────────────────────
+    md(seccion("2. Ítems de la propuesta",
+               "Edita cantidades y valores, o agrega y elimina filas."))
+    plantilla = obtener_plantilla(clave_sel)
+    df_edit = st.data_editor(
+        _df_desde_plantilla(plantilla),
+        num_rows="dynamic",
+        width="stretch",
+        key=f"items_{clave_sel}",
+        column_config={
+            "Descripción": st.column_config.TextColumn(width="large"),
+            "Cantidad": st.column_config.NumberColumn(min_value=0, step=1.0),
+            "Unidad": st.column_config.TextColumn(),
+            "Valor unitario (COP)": st.column_config.NumberColumn(
+                min_value=0, step=10_000, format="$%d"),
+        },
+    )
 
 
 def pagina_calculadora():
@@ -94,6 +146,11 @@ def main():
         "f_titulo": "Desarrolladora web",
         "f_email": "ana@ejemplo.co",
         "f_telefono": "",
+        "g_cliente": "Tech Corp SAS",
+        "g_contacto": "",
+        "g_titulo": "Sitio web corporativo",
+        "g_desc": "",
+        "prop_count": 1,
     }.items():
         st.session_state.setdefault(clave, valor)
 
