@@ -121,3 +121,58 @@ _registrar(PlantillaServicio(
                       "hora", 90_000),
     ],
 ))
+
+# ── Negocios ──────────────────────────────────────────────────────────────────
+_registrar(PlantillaServicio(
+    clave="consultoria",
+    nombre="Consultoría",
+    descripcion="Acompañamiento estratégico y diagnóstico con un plan de "
+                "acción accionable.",
+    categoria="Negocios",
+    tarifa_hora_min_cop=80_000,
+    tarifa_hora_max_cop=200_000,
+    items_default=[
+        ItemPropuesta("Diagnóstico inicial y levantamiento", 12, "hora",
+                      120_000),
+        ItemPropuesta("Sesiones de consultoría", 16, "hora", 150_000,
+                      notas="Reuniones de trabajo con el equipo del cliente."),
+        ItemPropuesta("Plan de acción y recomendaciones", 10, "hora", 140_000),
+        ItemPropuesta("Acompañamiento en la implementación", 8, "hora",
+                      130_000, notas="Opcional, por mes."),
+    ],
+))
+
+# ── Creativo ──────────────────────────────────────────────────────────────────
+_registrar(PlantillaServicio(
+    clave="diseno_grafico",
+    nombre="Diseño gráfico",
+    descripcion="Identidad visual y piezas gráficas para marca y campañas.",
+    categoria="Creativo",
+    tarifa_hora_min_cop=35_000,
+    tarifa_hora_max_cop=90_000,
+    items_default=[
+        ItemPropuesta("Concepto y dirección de arte", 8, "hora", 70_000),
+        ItemPropuesta("Diseño de logotipo y variantes", 1, "proyecto",
+                      900_000, notas="Incluye 3 propuestas y 2 rondas de ajuste."),
+        ItemPropuesta("Manual de marca básico", 1, "proyecto", 700_000),
+        ItemPropuesta("Piezas para redes sociales", 10, "pieza", 60_000),
+    ],
+))
+
+_registrar(PlantillaServicio(
+    clave="marketing_digital",
+    nombre="Marketing digital",
+    descripcion="Estrategia, contenidos y gestión de campañas en canales "
+                "digitales.",
+    categoria="Creativo",
+    tarifa_hora_min_cop=40_000,
+    tarifa_hora_max_cop=100_000,
+    items_default=[
+        ItemPropuesta("Estrategia y plan de contenidos", 12, "hora", 80_000),
+        ItemPropuesta("Gestión de redes sociales", 1, "mes", 1_200_000,
+                      notas="Calendario, publicación y comunidad."),
+        ItemPropuesta("Campaña de pauta (gestión)", 8, "hora", 70_000,
+                      notas="No incluye la inversión en pauta."),
+        ItemPropuesta("Reporte de métricas mensual", 6, "hora", 65_000),
+    ],
+))
