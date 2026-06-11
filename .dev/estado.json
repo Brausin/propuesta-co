@@ -1,15 +1,16 @@
 {
   "proyecto": "propuesta-co",
   "version": "0.1.0",
-  "fecha": "2026-06-09",
+  "fecha": "2026-06-10",
   "modulos_completados": [
     "plantillas (5 servicios con tarifas de referencia 2024)",
     "calculadora (valor, precio/hora, presupuesto con colchón, TARIFAS_REFERENCIA, sugerir_tarifa)",
     "integracion_fco (get_trm puente a factura-co, equivalente USD, bruto con retención, resumen financiero)",
     "propuesta_pdf (PDF profesional: header, tabla, incluye/no-incluye, condiciones, footer)",
-    "app Streamlit (4 páginas: Generador, Calculadora, Propuesta en USD, Plantillas) + ui.py azul"
+    "app Streamlit (4 páginas) — rediseño 2026 (skill ui-ux-pro-max, estilo 'Trust & Authority'): Poppins + Open Sans, CTA naranja #F97316 sobre acento azul #4F9CF9, iconos SVG Lucide (ui.ICONS/icono/titulo_pagina/pill_estado), navegación sin emojis con hover/activo, focus-visible, prefers-reduced-motion",
+    "utilidades nuevas: exportar desglose de ítems a CSV, historial de propuestas de la sesión (session_state) con exporte CSV, pill de transparencia en Plantillas"
   ],
   "tests_pasando": 59,
-  "siguiente_paso": "Persistir propuestas guardadas y permitir exportar el desglose a CSV; añadir más plantillas (redacción, traducción, fotografía).",
-  "notas_tecnicas": "pytest -q -> 59 passed (incluye AppTest de las 4 páginas). get_trm reutiliza factura_co.trm_live si está instalado; si no, datos.gov.co directo. Tarifas etiquetadas como referencia, no oficiales."
+  "siguiente_paso": "Persistir propuestas entre sesiones (archivo o SQLite); añadir más plantillas (redacción, traducción, fotografía); actualizar tarifas de referencia a valores 2026 con fuentes verificables.",
+  "notas_tecnicas": "pytest -q -> 59 passed (AppTest de las 4 páginas con labels sin emoji: 'Generador', 'Calculadora', 'Propuesta en USD', 'Plantillas'). pyproject [tool.pytest.ini_options] testpaths=tests evita recoger el clon anidado colombia-data-insights/ (también en .gitignore). La skill de diseño vive en ~/.claude/skills/ui-ux-pro-max (search.py --design-system)."
 }
