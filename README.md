@@ -1,17 +1,18 @@
-# propuesta-co
+<div align="center">
+
+# 📝 propuesta-co
+
+*Generador de propuestas profesionales para freelancers colombianos.*
 
 [![CI](https://github.com/Brausin/propuesta-co/actions/workflows/ci.yml/badge.svg)](https://github.com/Brausin/propuesta-co/actions/workflows/ci.yml)
-[![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://www.python.org/)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![Code style: dark finance](https://img.shields.io/badge/UI-streamlit-4F9CF9.svg)](https://streamlit.io/)
+![Tests](https://img.shields.io/badge/tests-59%20passing-brightgreen?style=flat-square&logo=pytest)
+![Python](https://img.shields.io/badge/Python-3.9%2B-blue?style=flat-square&logo=python&logoColor=white)
+![License](https://img.shields.io/badge/license-MIT-green?style=flat-square)
+![PDF](https://img.shields.io/badge/propuestas-PDF%20con%20fpdf2-F97316?style=flat-square)
 
-**Generador de propuestas profesionales para freelancers colombianos.**
+*¿Cuánto cobro la hora? ¿Cuánto vale este proyecto? ¿Qué incluyo y qué no?*
 
-Cotizar es una de las partes más difíciles de trabajar por cuenta propia: ¿cuánto
-cobro la hora?, ¿cuánto vale este proyecto?, ¿qué incluyo y qué no?, y si el cliente
-paga en dólares, ¿cuánto me queda después de la comisión? **propuesta-co** responde
-esas preguntas y arma una propuesta lista para enviar, con tarifas de referencia del
-mercado colombiano.
+</div>
 
 ---
 
@@ -19,24 +20,39 @@ mercado colombiano.
 
 El freelancer promedio improvisa sus precios en un Excel o un WhatsApp. El resultado:
 subcotiza, olvida el colchón para imprevistos, mezcla la "forma de pago" con las notas
-y entrega documentos que no se ven profesionales. Esta herramienta pone orden:
+y entrega documentos que no se ven profesionales. **propuesta-co** pone orden:
 
 - **Tarifas con respaldo** — rangos por nivel y categoría, no cifras al azar.
 - **Cálculo honesto** — precio por hora a partir de tu meta de ingreso real (no todas
   las horas trabajadas son facturables).
 - **Plata en mano** — equivalente en USD con TRM en vivo, comisión de plataforma y
   bruto necesario cuando hay retención en la fuente.
-- **Documento serio** — PDF de fondo blanco, imprimible, con tu marca.
+- **Documento serio** — propuesta en PDF imprimible, con tu marca, lista para enviar.
 
-## Características
+## La app
+
+Interfaz Streamlit con sistema de diseño **Trust & Authority** (tipografía
+Poppins + Open Sans, acento azul profesional, CTA naranja, iconos SVG):
+
+| Página | Qué hace |
+|--------|----------|
+| **Generador** | Arma la propuesta desde una plantilla: ítems editables en tabla, incluye/no-incluye, condiciones y descarga del PDF. Exporta el desglose a CSV y guarda un **historial de la sesión** con su propio exporte. |
+| **Calculadora** | Rango de tarifa por nivel y categoría, precio/hora según tu meta de ingreso y presupuesto de proyecto con colchón para imprevistos. |
+| **Propuesta en USD** | Equivalente en dólares con TRM del día, comisión por plataforma (Wise/Payoneer/PayPal) y bruto necesario si hay retención. |
+| **Plantillas** | Catálogo de 5 servicios con tarifas de referencia, etiquetadas como estimaciones — un clic las carga en el Generador. |
+
+```bash
+streamlit run app/main.py
+```
+
+## Características de la librería
 
 | Módulo | Qué hace |
 | --- | --- |
-| `plantillas` | 5 servicios (desarrollo web, ciencia de datos, consultoría, diseño, marketing) con ítems y tarifas de referencia 2024. |
-| `calculadora` | Valor de propuesta, precio/hora según meta, presupuesto con colchón del 15% y tabla `TARIFAS_REFERENCIA` por nivel. |
+| `plantillas` | 5 servicios (desarrollo web, ciencia de datos, consultoría, diseño, marketing) con ítems y tarifas de referencia. |
+| `calculadora` | Valor de propuesta, precio/hora según meta, presupuesto con colchón y tabla `TARIFAS_REFERENCIA` por nivel. |
 | `integracion_fco` | Puente con [factura-co](https://github.com/Brausin/factura-co): TRM en vivo, equivalente en USD, bruto con retención y resumen nacional/extranjero. |
 | `propuesta_pdf` | Propuesta profesional en PDF: encabezado, tabla de ítems, incluye/no-incluye y condiciones. |
-| `app/` | App Streamlit de 4 páginas: Generador, Calculadora, Propuesta en USD y Plantillas. |
 
 ## Integración con factura-co
 
@@ -44,6 +60,12 @@ y entrega documentos que no se ven profesionales. Esta herramienta pone orden:
 instalado; si no, consulta directamente la API oficial de datos.gov.co. Así
 `propuesta-co` aprovecha la TRM ya resuelta por factura-co sin acoplarse a ella:
 funciona igual de forma independiente.
+
+```
+propuesta-co ──> ¿factura_co instalado? ──sí──> trm_live (3 fuentes + fallback)
+                        │
+                        no ──> datos.gov.co directo
+```
 
 ## Instalación
 
@@ -92,8 +114,8 @@ propuesta-co/
 │   └── propuesta_pdf.py     # generador de propuestas en PDF
 ├── app/
 │   ├── main.py              # app Streamlit de 4 páginas
-│   └── ui.py                # sistema de diseño (paleta azul)
-├── tests/                   # pruebas (incluye AppTest de la app)
+│   └── ui.py                # sistema de diseño Trust & Authority
+├── tests/                   # 59 pruebas (incluye AppTest de las 4 páginas)
 ├── examples/ejemplo_propuesta.py
 └── pyproject.toml
 ```
@@ -101,14 +123,24 @@ propuesta-co/
 ## Pruebas
 
 ```bash
-pytest -q
+pytest -q          # 59 passing
 ```
+
+La CI corre la batería completa en cada push
+([`ci.yml`](.github/workflows/ci.yml)).
 
 ## Tarifas: una aclaración
 
 Las tarifas de referencia son **estimaciones orientativas** del mercado freelance
-colombiano (2024), no cifras oficiales ni una tarifa mínima legal. Ajústalas a tu
-experiencia, al alcance del proyecto y a tu cliente.
+colombiano, no cifras oficiales ni una tarifa mínima legal. La app las etiqueta
+como tales. Ajústalas a tu experiencia, al alcance del proyecto y a tu cliente.
+
+## Hermanos de familia
+
+| Proyecto | Qué resuelve |
+|----------|--------------|
+| [factura-co](https://github.com/Brausin/factura-co) | Cuánto recibes realmente al cobrar en dólares: comisiones, retención, aportes y renta. |
+| [colombia-data-insights](https://github.com/Brausin/colombia-data-insights) | TRM, inflación, desempleo y exportaciones de Colombia en dashboard, librería y API. |
 
 ## Licencia
 
