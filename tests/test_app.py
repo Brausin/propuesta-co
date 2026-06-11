@@ -14,7 +14,7 @@ apptest = pytest.importorskip("streamlit.testing.v1")
 AppTest = apptest.AppTest
 
 APP = str(Path(__file__).resolve().parent.parent / "app" / "main.py")
-PAGINAS = ["📋 Generador", "💡 Calculadora", "💱 Propuesta en USD", "📚 Plantillas"]
+PAGINAS = ["Generador", "Calculadora", "Propuesta en USD", "Plantillas"]
 
 
 def test_carga_inicial_sin_excepciones():
@@ -35,15 +35,17 @@ def test_generador_produce_pdf_descargable():
     at.button[0].click().run()  # botón «Generar propuesta PDF»
     assert not at.exception
     assert len(at.get("success")) == 1
-    assert len(at.get("download_button")) == 1
+    # Al menos la descarga del PDF; además existen exportes CSV
+    # (desglose de ítems e historial de la sesión).
+    assert len(at.get("download_button")) >= 1
 
 
 def test_usar_plantilla_navega_al_generador():
     at = AppTest.from_file(APP, default_timeout=120).run()
-    at.session_state["nav"] = "📚 Plantillas"
+    at.session_state["nav"] = "Plantillas"
     at.run()
     boton = next(b for b in at.button if "Consultor" in b.label)
     boton.click().run()
     assert not at.exception
-    assert at.session_state["nav"] == "📋 Generador"
+    assert at.session_state["nav"] == "Generador"
     assert at.session_state["g_plantilla"] == "consultoria"

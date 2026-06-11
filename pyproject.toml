@@ -39,3 +39,9 @@ Homepage = "https://github.com/Brausin/propuesta-co"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.pytest.ini_options]
+# Limita la colección a los tests del repo: evita recoger suites de clones
+# anidados (p. ej. colombia-data-insights/) que chocan en sys.path.
+testpaths = ["tests"]
+norecursedirs = ["colombia-data-insights", ".git", "examples"]

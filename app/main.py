@@ -3,10 +3,10 @@ main.py — propuesta-co · Generador de propuestas para freelancers colombianos
 
 App Streamlit con cuatro páginas:
 
-    📋 Generador        — arma y descarga la propuesta en PDF.
-    💡 Calculadora      — rangos de tarifa, precio/hora y presupuesto.
-    💱 Propuesta en USD — equivalente en dólares con TRM en vivo.
-    📚 Plantillas       — catálogo de servicios listos para usar.
+    Generador        — arma y descarga la propuesta en PDF.
+    Calculadora      — rangos de tarifa, precio/hora y presupuesto.
+    Propuesta en USD — equivalente en dólares con TRM en vivo.
+    Plantillas       — catálogo de servicios listos para usar.
 
 Ejecutar:
     streamlit run app/main.py
@@ -40,7 +40,8 @@ from propuesta_co.integracion_fco import (
 )
 
 import ui
-from ui import COLORS as C, card, fila_cards, barra_h, badge, seccion, md
+from ui import (COLORS as C, card, fila_cards, barra_h, badge, seccion, md,
+                icono, pill_estado, titulo_pagina)
 
 
 @st.cache_data(ttl=1800, show_spinner=False)
@@ -57,7 +58,7 @@ st.set_page_config(
 )
 ui.apply_styles()
 
-PAGINAS = ["📋 Generador", "💡 Calculadora", "💱 Propuesta en USD", "📚 Plantillas"]
+PAGINAS = ["Generador", "Calculadora", "Propuesta en USD", "Plantillas"]
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -66,7 +67,7 @@ PAGINAS = ["📋 Generador", "💡 Calculadora", "💱 Propuesta en USD", "📚 
 def _datos_freelancer() -> dict:
     """Formulario persistente con los datos del freelancer (session_state)."""
     completos = bool(st.session_state.get("f_nombre"))
-    with st.expander("👤 Tus datos (se guardan para todas tus propuestas)",
+    with st.expander("Tus datos (se guardan para todas tus propuestas)",
                      expanded=not completos):
         c1, c2 = st.columns(2)
         c1.text_input("Nombre completo", key="f_nombre")
@@ -113,9 +114,8 @@ def _lineas(texto: str) -> list:
 
 
 def pagina_generador():
-    md("<div style='font-size:26px;font-weight:700'>📋 Generador de propuestas</div>")
-    md(f"<div style='color:{C['muted']};font-size:14px'>Arma tu propuesta a partir "
-       "de una plantilla y descárgala en PDF.</div>")
+    titulo_pagina("file-text", "Generador de propuestas",
+                  "Arma tu propuesta a partir de una plantilla y descárgala en PDF.")
 
     freelancer = _datos_freelancer()
 
@@ -164,6 +164,11 @@ def pagina_generador():
             card("Valor total", ui.fmt_cop(resumen["subtotal_cop"]),
                  badge("antes de impuestos", C["green"]), C["green"]),
         ]))
+        st.download_button(
+            "Exportar desglose (CSV)",
+            data=df_edit.to_csv(index=False).encode("utf-8-sig"),
+            file_name=f"desglose_{clave_sel}.csv", mime="text/csv",
+        )
 
     # ── 3. Condiciones y generación ──────────────────────────────────────────
     md(seccion("3. Condiciones y generación", ""))
@@ -176,7 +181,7 @@ def pagina_generador():
     f1.text_input("Forma de pago", key="g_forma_pago")
     validez = f2.number_input("Validez (días)", 1, 365, 15, key="g_validez")
 
-    if st.button("📄 Generar propuesta PDF"):
+    if st.button("Generar propuesta PDF"):
         obligatorios = {
             "Tu nombre": freelancer["nombre_freelancer"],
             "Tu título profesional": freelancer["titulo_profesional"],
@@ -206,11 +211,35 @@ def pagina_generador():
             }
             pdf_bytes = generar_propuesta(datos)
             st.session_state["prop_count"] += 1
+            resumen_pdf = calcular_valor_propuesta(items)
+            st.session_state.setdefault("historial_propuestas", []).append({
+                "N.º": numero,
+                "Cliente": st.session_state["g_cliente"],
+                "Título": st.session_state["g_titulo"],
+                "Ítems": resumen_pdf["num_items"],
+                "Valor COP": resumen_pdf["subtotal_cop"],
+            })
             st.success("Propuesta generada correctamente.")
             st.balloons()
             st.download_button(
-                "⬇️ Descargar propuesta", data=pdf_bytes,
+                "Descargar propuesta", data=pdf_bytes,
                 file_name=f"{numero or 'propuesta'}.pdf", mime="application/pdf",
+            )
+
+    # Historial de la sesión: lo que has generado hasta ahora
+    historial = st.session_state.get("historial_propuestas", [])
+    if historial:
+        with st.expander(f"Propuestas generadas en esta sesión ({len(historial)})"):
+            df_hist = pd.DataFrame(historial)
+            st.dataframe(
+                df_hist, width="stretch", hide_index=True,
+                column_config={"Valor COP": st.column_config.NumberColumn(
+                    format="$%d")},
+            )
+            st.download_button(
+                "Exportar historial (CSV)",
+                data=df_hist.to_csv(index=False).encode("utf-8-sig"),
+                file_name="propuestas_sesion.csv", mime="text/csv",
             )
 
 
@@ -218,9 +247,8 @@ _NIVEL_LABEL = {"junior": "Junior", "mid": "Mid / Semi-senior", "senior": "Senio
 
 
 def pagina_calculadora():
-    md("<div style='font-size:26px;font-weight:700'>💡 Calculadora de tarifas</div>")
-    md(f"<div style='color:{C['muted']};font-size:14px'>Cuánto cobrar por hora y por "
-       "proyecto, sin trabajar gratis.</div>")
+    titulo_pagina("calculator", "Calculadora de tarifas",
+                  "Cuánto cobrar por hora y por proyecto, sin trabajar gratis.")
 
     nombres = {p.clave: p.nombre for p in listar_plantillas()}
     cats = list(nombres)
@@ -281,9 +309,8 @@ _PLATAFORMAS = ["wise", "payoneer", "paypal"]
 
 
 def pagina_usd():
-    md("<div style='font-size:26px;font-weight:700'>💱 Propuesta en USD</div>")
-    md(f"<div style='color:{C['muted']};font-size:14px'>Tu propuesta en dólares con "
-       "la TRM del día.</div>")
+    titulo_pagina("globe", "Propuesta en USD",
+                  "Tu propuesta en dólares con la TRM del día.")
 
     trm = _trm_cache()
 
@@ -357,9 +384,10 @@ def _card_plantilla(p) -> str:
 
 
 def pagina_plantillas():
-    md("<div style='font-size:26px;font-weight:700'>📚 Plantillas de servicio</div>")
-    md(f"<div style='color:{C['muted']};font-size:14px'>Catálogo con tarifas de "
-       "referencia para el mercado colombiano. Usa una como punto de partida.</div>")
+    titulo_pagina("layers", "Plantillas de servicio",
+                  "Catálogo con tarifas de referencia para el mercado colombiano. "
+                  "Usa una como punto de partida.")
+    md(pill_estado("Tarifas de referencia estimadas — no oficiales", "alerta"))
 
     plantillas = listar_plantillas()
     for cat in categorias():
@@ -372,7 +400,7 @@ def pagina_plantillas():
                 if st.button(f"Usar «{p.nombre}»", key=f"use_{p.clave}",
                              width="stretch"):
                     st.session_state["g_plantilla"] = p.clave
-                    st.session_state["ir_a"] = "📋 Generador"
+                    st.session_state["ir_a"] = "Generador"
                     st.rerun()
 
 
@@ -405,8 +433,9 @@ def main():
         st.session_state.nav = st.session_state.pop("ir_a")
 
     with st.sidebar:
-        md("<div style='font-size:22px;font-weight:700;padding:4px 0 2px'>"
-           "📝 propuesta&#8209;co</div>"
+        md(f"<div style='display:flex;align-items:center;gap:8px;font-size:22px;"
+           f"font-weight:700;padding:4px 0 2px'>{icono('file-text', 21, C['accent'])}"
+           "propuesta&#8209;co</div>"
            f"<div style='color:{C['muted']};font-size:12px;margin-bottom:14px'>"
            "Propuestas profesionales · Colombia</div>")
         st.radio("Navegación", PAGINAS, key="nav", label_visibility="collapsed")

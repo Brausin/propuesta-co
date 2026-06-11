@@ -37,3 +37,6 @@ htmlcov/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Clones de trabajo anidados (otros repos)
+colombia-data-insights/
