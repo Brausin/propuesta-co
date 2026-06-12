@@ -1,7 +1,8 @@
 """
 main.py — propuesta-co · Generador de propuestas para freelancers colombianos.
 
-App Streamlit con cuatro páginas:
+App Streamlit con cuatro páginas (tema claro "Minimalism & Swiss",
+ui-ux-pro-max — ver app/ui.py y design-system/):
 
     Generador        — arma y descarga la propuesta en PDF.
     Calculadora      — rangos de tarifa, precio/hora y presupuesto.
@@ -41,7 +42,7 @@ from propuesta_co.integracion_fco import (
 
 import ui
 from ui import (COLORS as C, card, fila_cards, barra_h, badge, seccion, md,
-                icono, pill_estado, titulo_pagina)
+                icono, pill_estado, titulo_pagina, callout, empty_state)
 
 
 @st.cache_data(ttl=1800, show_spinner=False)
@@ -52,7 +53,7 @@ def _trm_cache() -> float:
 
 st.set_page_config(
     page_title="propuesta-co · Propuestas para freelancers",
-    page_icon="📝",
+    page_icon=":material/description:",
     layout="wide",
     initial_sidebar_state="expanded",
 )
@@ -62,7 +63,7 @@ PAGINAS = ["Generador", "Calculadora", "Propuesta en USD", "Plantillas"]
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# PÁGINAS (implementadas en los siguientes commits)
+# PÁGINAS
 # ─────────────────────────────────────────────────────────────────────────────
 def _datos_freelancer() -> dict:
     """Formulario persistente con los datos del freelancer (session_state)."""
@@ -169,6 +170,12 @@ def pagina_generador():
             data=df_edit.to_csv(index=False).encode("utf-8-sig"),
             file_name=f"desglose_{clave_sel}.csv", mime="text/csv",
         )
+    else:
+        empty_state(
+            "La propuesta no tiene ítems todavía",
+            "Agrega al menos una fila con descripción y valor en la tabla "
+            "de arriba para ver el total y poder generar el PDF.",
+        )
 
     # ── 3. Condiciones y generación ──────────────────────────────────────────
     md(seccion("3. Condiciones y generación", ""))
@@ -181,7 +188,7 @@ def pagina_generador():
     f1.text_input("Forma de pago", key="g_forma_pago")
     validez = f2.number_input("Validez (días)", 1, 365, 15, key="g_validez")
 
-    if st.button("Generar propuesta PDF"):
+    if st.button("Generar propuesta PDF", type="primary"):
         obligatorios = {
             "Tu nombre": freelancer["nombre_freelancer"],
             "Tu título profesional": freelancer["titulo_profesional"],
@@ -209,22 +216,26 @@ def pagina_generador():
                 "forma_de_pago": st.session_state["g_forma_pago"],
                 "validez_dias": int(validez),
             }
-            pdf_bytes = generar_propuesta(datos)
-            st.session_state["prop_count"] += 1
-            resumen_pdf = calcular_valor_propuesta(items)
-            st.session_state.setdefault("historial_propuestas", []).append({
-                "N.º": numero,
-                "Cliente": st.session_state["g_cliente"],
-                "Título": st.session_state["g_titulo"],
-                "Ítems": resumen_pdf["num_items"],
-                "Valor COP": resumen_pdf["subtotal_cop"],
-            })
-            st.success("Propuesta generada correctamente.")
-            st.balloons()
-            st.download_button(
-                "Descargar propuesta", data=pdf_bytes,
-                file_name=f"{numero or 'propuesta'}.pdf", mime="application/pdf",
-            )
+            try:
+                with st.spinner("Generando el PDF de la propuesta..."):
+                    pdf_bytes = generar_propuesta(datos)
+            except ValueError as exc:
+                st.error(f"No se pudo generar la propuesta: {exc}")
+            else:
+                st.session_state["prop_count"] += 1
+                resumen_pdf = calcular_valor_propuesta(items)
+                st.session_state.setdefault("historial_propuestas", []).append({
+                    "N.º": numero,
+                    "Cliente": st.session_state["g_cliente"],
+                    "Título": st.session_state["g_titulo"],
+                    "Ítems": resumen_pdf["num_items"],
+                    "Valor COP": resumen_pdf["subtotal_cop"],
+                })
+                st.success("Propuesta generada correctamente.")
+                st.download_button(
+                    "Descargar propuesta", data=pdf_bytes,
+                    file_name=f"{numero or 'propuesta'}.pdf", mime="application/pdf",
+                )
 
     # Historial de la sesión: lo que has generado hasta ahora
     historial = st.session_state.get("historial_propuestas", [])
@@ -257,16 +268,25 @@ def pagina_calculadora():
     md(seccion("Rango de tarifa por hora", "Referencia de mercado, ajústala a ti"))
     r1, r2 = st.columns(2)
     nivel = r1.selectbox("Nivel de experiencia", list(NIVELES),
-                         format_func=lambda n: _NIVEL_LABEL[n], key="cal_nivel")
+                         format_func=lambda n: _NIVEL_LABEL.get(n, n.title()),
+                         key="cal_nivel")
     cat = r2.selectbox("Categoría", cats,
                        format_func=lambda k: nombres[k], key="cal_cat")
-    t = sugerir_tarifa(nivel, cat)
-    md(fila_cards([
-        card("Tarifa mínima", ui.fmt_cop(t["tarifa_min_cop"]), "por hora", C["muted"]),
-        card("Tarifa promedio", ui.fmt_cop(t["tarifa_promedio_cop"]),
-             badge("sugerida", C["accent"]), C["accent"]),
-        card("Tarifa máxima", ui.fmt_cop(t["tarifa_max_cop"]), "por hora", C["green"]),
-    ]))
+    try:
+        t = sugerir_tarifa(nivel, cat)
+    except (KeyError, ValueError) as exc:
+        callout("error",
+                f"No hay tarifa de referencia para esa combinación ({exc}). "
+                "Prueba con otro nivel o categoría.")
+    else:
+        md(fila_cards([
+            card("Tarifa mínima", ui.fmt_cop(t["tarifa_min_cop"]), "por hora",
+                 C["muted"]),
+            card("Tarifa promedio", ui.fmt_cop(t["tarifa_promedio_cop"]),
+                 badge("sugerida", C["accent"]), C["accent"]),
+            card("Tarifa máxima", ui.fmt_cop(t["tarifa_max_cop"]), "por hora",
+                 C["green"]),
+        ]))
 
     # ── Precio por hora según meta de ingreso ────────────────────────────────
     md(seccion("Precio por hora según tu meta",
@@ -276,7 +296,10 @@ def pagina_calculadora():
                               500_000, 200_000_000, 6_000_000, 100_000,
                               key="cal_ingreso")
     horas_fact = m2.number_input("Horas facturables al mes", 10, 240, 120, 5,
-                                 key="cal_horas_fact")
+                                 key="cal_horas_fact",
+                                 help="De ~160 h laborales al mes, una parte se "
+                                      "va en ventas, administración y huecos "
+                                      "entre proyectos.")
     ph = calcular_precio_hora_sugerido(ingreso, horas_fact)
     md(fila_cards([
         card("Precio por hora", ui.fmt_cop(ph["precio_hora_redondeado_cop"]),
@@ -291,8 +314,13 @@ def pagina_calculadora():
     p1, p2, p3 = st.columns(3)
     horas_proy = p1.number_input("Horas del proyecto", 1, 5_000, 160, 5,
                                  key="cal_horas_proy")
+    tarifa_default = 60_000
+    try:
+        tarifa_default = int(sugerir_tarifa(nivel, cat)["tarifa_promedio_cop"])
+    except Exception:
+        pass
     tarifa_proy = p2.number_input("Tarifa por hora (COP)", 0, 1_000_000,
-                                  t["tarifa_promedio_cop"], 5_000, key="cal_tarifa")
+                                  tarifa_default, 5_000, key="cal_tarifa")
     pct = p3.slider("Colchón imprevistos (%)", 0, 40, 15, key="cal_pct")
     vp = calcular_valor_proyecto(horas_proy, tarifa_proy, pct / 100)
     md(fila_cards([
@@ -312,7 +340,8 @@ def pagina_usd():
     titulo_pagina("globe", "Propuesta en USD",
                   "Tu propuesta en dólares con la TRM del día.")
 
-    trm = _trm_cache()
+    with st.spinner("Consultando la TRM del día..."):
+        trm = _trm_cache()
 
     # ── Equivalente en USD y comisión de plataforma ──────────────────────────
     md(seccion("Tu propuesta en dólares", "Cliente extranjero que paga en USD"))
@@ -335,7 +364,8 @@ def pagina_usd():
         card("Neto en COP", ui.fmt_cop(res["neto_cop"]),
              "a la TRM de hoy", C["green"]),
     ]))
-    st.caption("Comisiones aproximadas; varían según el plan y el corredor.")
+    st.caption("TRM de datos.gov.co (con valor de respaldo sin conexión). "
+               "Comisiones aproximadas; varían según el plan y el corredor.")
 
     # ── Bruto necesario con retención (cliente nacional) ─────────────────────
     md(seccion("¿Y si el cliente es nacional?",
@@ -361,7 +391,7 @@ def pagina_usd():
     for plat in _PLATAFORMAS:
         r = resumen_financiero(valor_cop, cliente_extranjero=True,
                                plataforma=plat, trm=trm)
-        color = C["accent"] if plat == plataforma else C["muted"]
+        color = C["green"] if plat == plataforma else "#9AA8B8"
         md(barra_h(plat.title(), r["neto_usd"], eq["valor_usd"], color,
                    ui.fmt_usd(r["neto_usd"])))
 
@@ -370,14 +400,13 @@ def _card_plantilla(p) -> str:
     """Tarjeta HTML de una plantilla con su rango de tarifa e ítems."""
     rango = f"{ui.fmt_cop(p.tarifa_hora_min_cop)} – {ui.fmt_cop(p.tarifa_hora_max_cop)} / h"
     return (
-        f"<div style='background:{C['card']};border:1px solid {C['border']};"
-        f"border-radius:12px;padding:16px 18px;min-height:150px'>"
-        f"<div style='font-weight:700;font-size:16px'>{p.nombre}</div>"
+        f"<div class='pco-card' style='padding:16px 18px;min-height:150px'>"
+        f"<div style='font-weight:700;font-size:16px;color:{C['navy']}'>{p.nombre}</div>"
         f"<div style='margin:6px 0'>{badge(p.categoria, C['accent'])}</div>"
         f"<div style='color:{C['muted']};font-size:13px;margin:8px 0'>"
         f"{p.descripcion}</div>"
-        f"<div style='font-size:13px;color:{C['green']};font-weight:600;"
-        f"font-variant-numeric:tabular-nums'>{rango}</div>"
+        f"<div class='pco-num' style='font-size:13px;color:{C['green']};"
+        f"font-weight:700'>{rango}</div>"
         f"<div style='color:{C['muted']};font-size:12px;margin-top:2px'>"
         f"{len(p.items_default)} ítems pre-cargados</div></div>"
     )
@@ -390,6 +419,10 @@ def pagina_plantillas():
     md(pill_estado("Tarifas de referencia estimadas — no oficiales", "alerta"))
 
     plantillas = listar_plantillas()
+    if not plantillas:
+        empty_state("No hay plantillas disponibles",
+                    "El catálogo de `propuesta_co.plantillas` está vacío.")
+        return
     for cat in categorias():
         grupo = [p for p in plantillas if p.categoria == cat]
         md(seccion(cat, f"{len(grupo)} plantilla(s)"))
@@ -434,8 +467,8 @@ def main():
 
     with st.sidebar:
         md(f"<div style='display:flex;align-items:center;gap:8px;font-size:22px;"
-           f"font-weight:700;padding:4px 0 2px'>{icono('file-text', 21, C['accent'])}"
-           "propuesta&#8209;co</div>"
+           f"font-weight:800;color:{C['navy']};padding:4px 0 2px'>"
+           f"{icono('file-text', 21, C['cta'])}propuesta&#8209;co</div>"
            f"<div style='color:{C['muted']};font-size:12px;margin-bottom:14px'>"
            "Propuestas profesionales · Colombia</div>")
         st.radio("Navegación", PAGINAS, key="nav", label_visibility="collapsed")

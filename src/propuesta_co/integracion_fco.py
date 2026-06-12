@@ -24,7 +24,7 @@ _DATOS_GOV_TRM = (
 )
 # Respaldo conservador si no hay conexión a ninguna fuente. Está marcado como
 # estimado para no pasarlo por un dato en vivo.
-_TRM_RESPALDO = 4_000.0
+_TRM_RESPALDO = 4_340.0
 
 
 def get_trm(verbose: bool = False) -> float:
